@@ -4,7 +4,7 @@ Srez includes FFmpeg 9.0.2, Copyright (c) 2000–2026 the FFmpeg developers,
 licensed under the GNU Lesser General Public License version 2.1 or later.
 Srez runs the `ffmpeg` command as a separate process; it does not link FFmpeg libraries.
 
-The bundled build is for Apple Silicon and macOS 14 or later. It converts local
+The bundled build is for Apple Silicon and macOS 26 or later. It converts local
 MP3, WAV, WebM, MP4 and M4A audio to mono 16 kHz PCM WAV. FFmpeg libraries are linked
 statically into the command; only macOS system libraries remain dynamic.
 GPL and nonfree components, external codec libraries and network protocols are disabled.

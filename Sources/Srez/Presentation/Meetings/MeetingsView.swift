@@ -138,13 +138,8 @@ struct MeetingsView: View {
         )
         .toolbarBackground(.visible, for: .windowToolbar)
         .toolbar {
-            if #available(macOS 26, *) {
-                ToolbarSpacer(.flexible, placement: .primaryAction)
-                windowActions.sharedBackgroundVisibility(.hidden)
-            } else {
-                ToolbarItem(placement: .primaryAction) { Spacer() }
-                windowActions
-            }
+            ToolbarSpacer(.flexible, placement: .primaryAction)
+            windowActions.sharedBackgroundVisibility(.hidden)
         }
     }
 

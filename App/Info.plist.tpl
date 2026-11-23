@@ -9,7 +9,7 @@
     <key>CFBundleShortVersionString</key><string>{%APP_VERSION%}</string>
     <key>CFBundleVersion</key><string>{%APP_BUILD%}</string>
     <key>NSHumanReadableCopyright</key><string>Includes FFmpeg, licensed under LGPL 2.1 or later. Sources and build instructions: Contents/Resources/FFmpeg.</string>
-    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>CFBundleDocumentTypes</key><array><dict>

@@ -30,7 +30,7 @@ cp App/Info.plist "$app/Contents/Info.plist"
 xcrun actool Assets/AppIcon.icon --compile "$app/Contents/Resources" \
     --output-format human-readable-text --app-icon AppIcon \
     --output-partial-info-plist "$repo/.build/app-icon.plist" \
-    --target-device mac --minimum-deployment-target 14.0 --platform macosx
+    --target-device mac --minimum-deployment-target "$minimum_version" --platform macosx
 /usr/libexec/PlistBuddy -c "Merge $repo/.build/app-icon.plist" "$app/Contents/Info.plist"
 rm -rf "$app/Contents/Resources/mlx-swift_Cmlx.bundle"
 cp -R "$products/mlx-swift_Cmlx.bundle" "$app/Contents/Resources/"

@@ -33,8 +33,8 @@ audio_decoders=$(sed -n '/^\/\* audio codecs \*\//,/^\/\* subtitles \*\//p' "$so
 [[ -n "$audio_decoders" ]]
 arguments=(
     --cc=/usr/bin/clang --arch=aarch64 --target-os=darwin
-    --extra-cflags="-arch arm64 -mmacosx-version-min=14.0"
-    --extra-ldflags="-arch arm64 -mmacosx-version-min=14.0"
+    --extra-cflags="-arch arm64 -mmacosx-version-min=26.0"
+    --extra-ldflags="-arch arm64 -mmacosx-version-min=26.0"
     --pkg-config=/usr/bin/false
     --disable-autodetect --disable-gpl --disable-nonfree --disable-shared --enable-static
     --disable-everything --disable-programs --enable-ffmpeg
