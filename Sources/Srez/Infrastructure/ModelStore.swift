@@ -4,11 +4,11 @@ import GigaAM
 
 actor ModelStore {
     private let prepareModel: @Sendable (@escaping @Sendable (MeetingEvent) async
-        -> Void) async throws -> URL
+        -> Void) async throws -> GigaAMConfiguration
     private var recognizer: GigaAMRecognizer?
 
     init(prepare: @escaping @Sendable (@escaping @Sendable (MeetingEvent) async
-            -> Void) async throws -> URL = {
+            -> Void) async throws -> GigaAMConfiguration = {
         try await ModelStore.prepare(update: $0)
     }) {
         prepareModel = prepare
@@ -22,10 +22,10 @@ actor ModelStore {
         if let recognizer {
             return recognizer
         }
-        let directory = try await prepareModel(update)
+        let configuration = try await prepareModel(update)
         try Task.checkCancellation()
         await update(.stage(.loadingModel))
-        let loaded = try GigaAMRecognizer(configuration: .init(modelDirectory: directory))
+        let loaded = try GigaAMRecognizer(configuration: configuration)
         try Task.checkCancellation()
         recognizer = loaded
         return loaded
@@ -37,39 +37,26 @@ actor ModelStore {
 
     /// Pin the bundle and checksums together so upstream changes cannot mix model
     /// versions.
-    private static let source =
-        URL(
-            string: "https://huggingface.co/kruatech/gigaam-v3-mlx/resolve/2478743c1c449a468ee163bc3030170d1a2e81fb/"
+    private static let source: URL = {
+        let model = ModelBundle.v4Manifest
+        return URL(
+            string: "https://huggingface.co/\(model.sourceModel)/resolve/\(model.sourceRevision)/"
         )!
+    }()
+
     private static let files = [
         (
-            "manifest.json",
-            "993c538b6dceffb7b018c633a7cc8e4034e7ca975b5c27ecc8ecd679fa574d16"
+            "model.safetensors",
+            "2c38690c38edbd9dfc2190f1a2dacdcfbea2a692078457fc145a6034c031840a"
         ),
         (
-            "tokenizer.model",
-            "828c12c991019eef952a960661f25a92d6ad279591e2ea466b4aeddf1d20a18a"
-        ),
-        (
-            "tokenizer_vocab.json",
-            "84e15355333a8eb460b2f899947e9976b8c036f4dd086002e43b987ddf4cc606"
-        ),
-        (
-            "hann_window.f32.bin",
-            "834a6744851a775dbb1831e9e17f0f702599b4d52c1d97d7638b3f170824419f"
-        ),
-        (
-            "mel_filterbank_mel_freq.f32.bin",
-            "e9425a25940359fb85efeaf6651f81679971a1c46bec1af3aba943ec8a5fd793"
-        ),
-        (
-            "weights.fp16.safetensors",
-            "2ff6d955a61003e0d3cb2155be36c14aa3df69c879713f30880ddd07d71fde21"
+            "e2e_tokenizer.model",
+            "f547bcb38e071694ef1ddb25d9d40c86b4ab88cd0b16ab9fd52f27dd52c48e39"
         ),
     ]
 
     static func prepare(update: @escaping @Sendable (MeetingEvent) async
-        -> Void) async throws -> URL
+        -> Void) async throws -> GigaAMConfiguration
     {
         let fm = FileManager.default
         let directory = try fm.url(
@@ -78,7 +65,7 @@ actor ModelStore {
             appropriateFor: nil,
             create: true
         )
-        .appendingPathComponent("Srez/Models/GigaAM-v3-MLX", isDirectory: true)
+        .appendingPathComponent("Srez/Models/GigaAM-v4-MLX", isDirectory: true)
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
         await update(.stage(.checkingModel))
         for (index, file) in files.enumerated() {
@@ -89,7 +76,7 @@ actor ModelStore {
                 return try await URLSession.shared.download(from: url)
             }
         }
-        return directory
+        return GigaAMConfiguration(variant: .v4, modelDirectory: directory)
     }
 
     static func installFile(

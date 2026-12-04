@@ -34,10 +34,21 @@ public final class MelSpectrogramProcessor: @unchecked Sendable {
     private let filterbank: [Float]
     private let dft: vDSP_DFT_Setup
 
-    public init(
+    public convenience init(
         config: MelSpectrogramConfig = MelSpectrogramConfig(),
         assetsDirectory: URL
     ) throws {
+        let windowURL = assetsDirectory.appendingPathComponent("hann_window.f32.bin")
+        let filterbankURL = assetsDirectory
+            .appendingPathComponent("mel_filterbank_mel_freq.f32.bin")
+        try self.init(
+            config: config,
+            window: Self.readFloat32Binary(windowURL),
+            filterbank: Self.readFloat32Binary(filterbankURL)
+        )
+    }
+
+    init(config: MelSpectrogramConfig, window: [Float], filterbank: [Float]) throws {
         guard !config.center else {
             throw GigaAMError
                 .notImplemented("MelSpectrogram.center=true is not implemented")
@@ -49,13 +60,6 @@ public final class MelSpectrogramProcessor: @unchecked Sendable {
 
         self.config = config
         nFreqs = config.nFFT / 2 + 1
-
-        let windowURL = assetsDirectory.appendingPathComponent("hann_window.f32.bin")
-        let filterbankURL = assetsDirectory
-            .appendingPathComponent("mel_filterbank_mel_freq.f32.bin")
-
-        let window = try Self.readFloat32Binary(windowURL)
-        let filterbank = try Self.readFloat32Binary(filterbankURL)
 
         guard window.count == config.winLength else {
             throw GigaAMError.invalidArguments(

@@ -27,10 +27,18 @@ public final class GigaAMRNNTHead: @unchecked Sendable {
     public let joint: GigaAMRNNTJoint
     public let blankId: Int
 
-    public init(store: GigaAMTensorStore, blankId: Int = 1024) throws {
+    public init(
+        store: GigaAMTensorStore,
+        blankId: Int = 1024,
+        headPrefix: String = "model.head"
+    ) throws {
         self.blankId = blankId
-        decoder = try GigaAMRNNTDecoder(store: store, blankId: blankId)
-        joint = try GigaAMRNNTJoint(store: store)
+        decoder = try GigaAMRNNTDecoder(
+            store: store,
+            blankId: blankId,
+            headPrefix: headPrefix
+        )
+        joint = try GigaAMRNNTJoint(store: store, headPrefix: headPrefix)
     }
 
     public func step(

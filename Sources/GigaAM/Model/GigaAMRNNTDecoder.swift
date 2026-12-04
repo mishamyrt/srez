@@ -34,16 +34,17 @@ public final class GigaAMRNNTDecoder: @unchecked Sendable {
     public init(
         store: GigaAMTensorStore,
         blankId: Int = 1024,
-        hiddenSize: Int = 320
+        hiddenSize: Int = 320,
+        headPrefix: String = "model.head"
     ) throws {
         self.blankId = blankId
         self.hiddenSize = hiddenSize
 
-        embedWeight = try store.load("model.head.decoder.embed.weight")
-        wIH = try store.load("model.head.decoder.lstm.weight_ih_l0")
-        wHH = try store.load("model.head.decoder.lstm.weight_hh_l0")
-        bIH = try store.load("model.head.decoder.lstm.bias_ih_l0")
-        bHH = try store.load("model.head.decoder.lstm.bias_hh_l0")
+        embedWeight = try store.load("\(headPrefix).decoder.embed.weight")
+        wIH = try store.load("\(headPrefix).decoder.lstm.weight_ih_l0")
+        wHH = try store.load("\(headPrefix).decoder.lstm.weight_hh_l0")
+        bIH = try store.load("\(headPrefix).decoder.lstm.bias_ih_l0")
+        bHH = try store.load("\(headPrefix).decoder.lstm.bias_hh_l0")
     }
 
     public func zeroState(batchSize: Int = 1) -> GigaAMRNNTDecoderState {

@@ -22,21 +22,22 @@ public final class GigaAMRNNTJoint: @unchecked Sendable {
         encHidden: Int = 768,
         predHidden: Int = 320,
         jointHidden: Int = 320,
-        numClasses: Int = 1025
+        numClasses: Int = 1025,
+        headPrefix: String = "model.head"
     ) throws {
         self.encHidden = encHidden
         self.predHidden = predHidden
         self.jointHidden = jointHidden
         self.numClasses = numClasses
 
-        encWeight = try store.load("model.head.joint.enc.weight")
-        encBias = try store.load("model.head.joint.enc.bias")
+        encWeight = try store.load("\(headPrefix).joint.enc.weight")
+        encBias = try store.load("\(headPrefix).joint.enc.bias")
 
-        predWeight = try store.load("model.head.joint.pred.weight")
-        predBias = try store.load("model.head.joint.pred.bias")
+        predWeight = try store.load("\(headPrefix).joint.pred.weight")
+        predBias = try store.load("\(headPrefix).joint.pred.bias")
 
-        outWeight = try store.load("model.head.joint.joint_net.1.weight")
-        outBias = try store.load("model.head.joint.joint_net.1.bias")
+        outWeight = try store.load("\(headPrefix).joint.joint_net.1.weight")
+        outBias = try store.load("\(headPrefix).joint.joint_net.1.bias")
     }
 
     public func forward(

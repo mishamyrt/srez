@@ -3,6 +3,7 @@ import Foundation
 public struct GigaAMConfiguration: Sendable {
     public enum ModelVariant: String, Sendable, Codable {
         case pro
+        case v4
     }
 
     public enum ComputeMode: String, Sendable, Codable {

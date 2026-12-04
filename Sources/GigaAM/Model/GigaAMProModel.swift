@@ -46,26 +46,13 @@ public final class GigaAMProModel: @unchecked Sendable {
     public let bundle: ModelBundle
     private let melProcessor: MelSpectrogramProcessor
 
-    private let store: GigaAMTensorStore
-    private let encoder: GigaAMEncoder
+    private let encode: (MLXArray, Int) throws -> GigaAMEncoderOutput
     private let head: GigaAMRNNTHead
     private let greedyDecoder: RNNTGreedyDecoder
     private let tokenizer: SentencePieceTokenizer
 
     public init(bundle: ModelBundle) throws {
         self.bundle = bundle
-
-        guard let assetsDirectory = bundle.directory ?? bundle.tokenizerURL?
-            .deletingLastPathComponent()
-        else {
-            throw GigaAMError
-                .modelDirectoryNotFound("Cannot resolve model assets directory")
-        }
-
-        melProcessor = try MelSpectrogramProcessor(
-            config: MelSpectrogramConfig(sampleRate: bundle.manifest.sampleRate),
-            assetsDirectory: assetsDirectory
-        )
 
         guard let weightsURL = bundle.weightsURL else {
             throw GigaAMError.weightsNotFound("weights file is not attached")
@@ -75,16 +62,38 @@ public final class GigaAMProModel: @unchecked Sendable {
             throw GigaAMError.fileNotFound("tokenizer.model is not attached")
         }
 
-        store = try GigaAMTensorStore(weightsURL: weightsURL)
-        encoder = try GigaAMEncoder(store: store)
-        head = try GigaAMRNNTHead(store: store, blankId: 1024)
+        let config = MelSpectrogramConfig(sampleRate: bundle.manifest.sampleRate)
+        let store = try GigaAMTensorStore(weightsURL: weightsURL)
+        if bundle.manifest.bundleId == ModelBundle.v4Manifest.bundleId {
+            let prefix = "model.preprocessor.featurizer.0"
+            let window = try store.load("\(prefix).spectrogram.window")
+                .asArray(Float.self)
+            let filterbank = try transposed(store.load("\(prefix).mel_scale.fb"))
+                .asArray(Float.self)
+            melProcessor = try MelSpectrogramProcessor(
+                config: config,
+                window: window,
+                filterbank: filterbank
+            )
+            tokenizer = try SentencePieceTokenizer(v4ModelURL: tokenizerURL)
+            encode = try GigaAMZapformerEncoder(store: store).forward
+            head = try GigaAMRNNTHead(store: store, headPrefix: "model.heads.e2e")
+        } else {
+            melProcessor = try MelSpectrogramProcessor(
+                config: config,
+                assetsDirectory: bundle.directory ?? tokenizerURL
+                    .deletingLastPathComponent()
+            )
+            tokenizer = try SentencePieceTokenizer(modelURL: tokenizerURL)
+            encode = try GigaAMEncoder(store: store).forward
+            head = try GigaAMRNNTHead(store: store)
+        }
         greedyDecoder = RNNTGreedyDecoder(
             config: RNNTGreedyDecoderConfig(
                 blankId: 1024,
                 maxSymbolsPerFrame: 10
             )
         )
-        tokenizer = try SentencePieceTokenizer(modelURL: tokenizerURL)
     }
 
     public func transcribe(
@@ -119,9 +128,11 @@ public final class GigaAMProModel: @unchecked Sendable {
                 .invalidArguments("Expected 64 mel features, got \(shape[1])")
         }
 
-        guard features.count == shape.reduce(1, *) else {
+        guard length > 0, length <= shape[2],
+              features.count.isMultiple(of: 64), features.count / 64 == shape[2]
+        else {
             throw GigaAMError.invalidArguments(
-                "Feature count mismatch: got \(features.count), expected \(shape.reduce(1, *))"
+                "Invalid feature count or length: shape \(shape), count \(features.count), length \(length)"
             )
         }
 
@@ -132,7 +143,7 @@ public final class GigaAMProModel: @unchecked Sendable {
         let arraySec = Self.now() - arrayStart
 
         let encoderStart = Self.now()
-        let encoderOutput = encoder.forward(features: featureArray, length: length)
+        let encoderOutput = try encode(featureArray, length)
         let encoderSec = Self.now() - encoderStart
 
         let rnntStart = Self.now()
@@ -197,7 +208,7 @@ public final class GigaAMProModel: @unchecked Sendable {
     }
 
     /// Seconds per encoder output frame: mel hop (160 samples @ 16 kHz = 10 ms)
-    /// × 4 subsampling (two stride-2 convs in `GigaAMPreEncoder`).
+    /// × 4 subsampling (two stride-2 frontend convolutions).
     public var encoderFrameDuration: TimeInterval {
         Double(melProcessor.config.hopLength) / Double(bundle.manifest.sampleRate) * 4.0
     }

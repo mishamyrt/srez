@@ -31,7 +31,7 @@ struct TranscriptionService: Sendable {
             }
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw MeetingError(
-                    message: "Речь не распознана. Проверьте, что в файле есть русская речь."
+                    message: "Речь не распознана. Проверьте, что в файле есть речь на русском или английском."
                 )
             }
             await update(.transcript(text))

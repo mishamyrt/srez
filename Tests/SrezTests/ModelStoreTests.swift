@@ -6,7 +6,7 @@ final class ModelStoreTests: XCTestCase {
         let directory = try modelFixture()
         defer { try? FileManager.default.removeItem(at: directory) }
         let calls = PreparationCalls()
-        let store = ModelStore { _ in await calls.prepare(directory) }
+        let store = ModelStore { _ in .init(modelDirectory: await calls.prepare(directory)) }
         let first = try await store.load(update: { _ in })
         let second = try await store.load(update: { _ in })
         XCTAssertTrue(first === second)

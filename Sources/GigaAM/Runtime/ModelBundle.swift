@@ -6,15 +6,34 @@ public struct ModelBundle: Sendable {
     public let weightsURL: URL?
     public let tokenizerURL: URL?
 
+    public static let v4Manifest = GigaAMManifest(
+        name: "GigaAM v4 E2E RNN-T",
+        bundleId: "gigaam-v4-rnnt",
+        sourceModel: "ai-sage/GigaAM-v4",
+        sourceRevision: "9fe3ebf50c9e0cce5eed60d546938632238b6a96",
+        architecture: "Zapformer RNN-T",
+        precision: "F16 encoder / F32 head weights",
+        runtime: "MLX",
+        sampleRate: 16000,
+        channels: 1,
+        weightsFile: "model.safetensors",
+        tokenizerFile: "e2e_tokenizer.model",
+        targetPlatforms: ["macOS"]
+    )
+
     public static func load(configuration: GigaAMConfiguration) throws -> Self {
         if let directory = configuration.modelDirectory {
-            return try loadExternal(directory: directory)
+            let manifest = configuration.variant == .v4 ? v4Manifest : nil
+            return try loadExternal(directory: directory, manifest: manifest)
         }
 
         return try loadBundled()
     }
 
-    private static func loadExternal(directory: URL) throws -> Self {
+    private static func loadExternal(
+        directory: URL,
+        manifest: GigaAMManifest?
+    ) throws -> Self {
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDir),
               isDir.boolValue
@@ -22,14 +41,7 @@ public struct ModelBundle: Sendable {
             throw GigaAMError.modelDirectoryNotFound(directory.path)
         }
 
-        let manifestURL = directory.appendingPathComponent("manifest.json")
-        guard FileManager.default.fileExists(atPath: manifestURL.path) else {
-            throw GigaAMError.manifestNotFound(manifestURL.path)
-        }
-
-        let data = try Data(contentsOf: manifestURL)
-        let manifest = try JSONDecoder().decode(GigaAMManifest.self, from: data)
-
+        let manifest = try manifest ?? loadManifest(in: directory)
         let weightsURL = directory.appendingPathComponent(manifest.weightsFile)
         let tokenizerURL = manifest.tokenizerFile
             .map { directory.appendingPathComponent($0) }
@@ -42,6 +54,14 @@ public struct ModelBundle: Sendable {
             tokenizerURL: tokenizerURL
                 .flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
         )
+    }
+
+    private static func loadManifest(in directory: URL) throws -> GigaAMManifest {
+        let url = directory.appendingPathComponent("manifest.json")
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw GigaAMError.manifestNotFound(url.path)
+        }
+        return try JSONDecoder().decode(GigaAMManifest.self, from: Data(contentsOf: url))
     }
 
     private static func loadBundled() throws -> Self {
