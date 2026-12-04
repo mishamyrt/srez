@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0](https://github.com/mishamyrt/srez/compare/v1.1.0..v1.2.0) - 2026-12-04
+
+### 🚀 Features
+
+- Require macOS 26 and higher
+- Migrate to GigaAM v4
+
+### 📚 Documentation
+
+- Simplify readme
+
 ## [1.1.0](https://github.com/mishamyrt/srez/compare/v1.0.0..v1.1.0) - 2026-11-17
 
 ### 🚀 Features
